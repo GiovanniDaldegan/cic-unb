@@ -935,6 +935,242 @@ Fonte: https://en.wikipedia.org/wiki/Extended_precision#x86_extended-precision_f
 ![ia-32_regs_stw](media/ia-32_regs_stw.png)
 
 
+## Procedimentos e funções
+
+em assembly, função é um modelo de chamada de procedimento
+
+TOS (Top Of Stack) é endereçado por [SS:ESP]
+
+execução de `call`
+- empilha o valor de PC (que sempre aponta para a próxima instrução) \
+  `sub ESP, 4` \
+  `mov [SS:ESP], EIP`:
+- pula pro início do procedimento (por deslocamento relativo) \
+  `add EIP, <displacement>`
+
+execução de `ret X`
+- restaura o endereço de retorno de PC \
+  `mov EIP, [SS:ESP]`
+- desempilha o PC antigo (endereço de retorno) \
+  `add ESP, 4`
+- desempilha X endereços
+
+> [!warning]
+> ao fim de um procedimento, ESP **DEVE** apontar para o endereço de retorno
+
+![ia-32_procedimento_chamada](media/ia-32_procedimento_chamada.png)
+
+## Pilha
+
+podemos passar argumentos por
+- registradores: mais rápido, no máximo 6 em IA-32, não há garantia de preservação dos dados
+- pilha: ilimitado, mais lento (RAM), protegido pelos padrões de chamada de função
+
+`SS` é o registrador do segmento de pilha. idealmente, `SS` < `ESP` <= `EBP` \
+`EBP` guarda o offset da base da pilha (*Stack-Frame Pointer*); frame da pilha começa em `SS` + `EBP` \
+`ESP` guarda o offset do topo da pilha; frame da pilha termina em `SS` + `ESP`
+
+![ia-32_stack_structure](media/ia-32_stack_structure.png)
+
+pilha de programa tem início no valor do registrador `SS` e registrador `EBP` indica o *offset* para a pilha atual (EBP "cresce pra baixo", quanto mais negativo, maior a pilha)
+
+**stack underflow**: desempilhar com pilha vazia; realizar operação que resulte em ESP > EBP (topo está acima da base) \
+**stack overflow**: empilhar com pilha cheia
+
+<br>
+
+limite de segmento de pilha: 8MB (**não reservado**, apenas o máximo) \
+o sistema verifica se $\text{EBP} - \text{ESP} < 8 * 10^6$. é bastante e deve ser suficiente, considerando que estruturas são armazenadas em heap
+
+![ia-32_kernel_segment_size](media/ia-32_kernel_segment_size.png)
+
+**dúvida**: como impedimos que um novo segmento de pilha ocupe o espaço que, posteriormente, a pilha mais antiga vai tentar ocupar?
+
+![ia-32_pilha_push](media/ia-32_pilha_push.png)
+![ia-32_pilha_push_pop](media/ia-32_pilha_push_pop.png)
+
+![ia-32_stack_operations](media/ia-32_stack_operations.png)
+
+<br>
+
+pra passar argumentos pela pilha, é necessário apenas dar `push` deles todos e chamar o procedimento \
+o procedimento deve **endereçar argumentos de acordo com `EBP`**
+
+exemplo de chamada passando argumentos:
+
+```s
+# testando bloco markdown s pra IA-32
+
+%include "io.mac"
+
+.DATA
+prompt_msg1 db "Please input the first number: ",0
+prompt_msg2 db "Please input the second number: ",0
+sum_msg db "The sum is ",0
+
+.UDATA
+number1 resw 1
+number2 resw 1
+result  resw 1
+
+.CODE
+        .STARTUP
+        PutStr prompt_msg1
+        GetInt number1
+        PutStr prompt_msg2
+        GetInt number2
+        push WORD [numberl]
+        push WORD [number2]
+        call sum
+        PutStr sum_msg
+        PutInt [result]
+        nwln
+done:
+        .EXIT
+sum:
+        push EBP ; save EBP value
+        mov EBP,ESP ; copy TOS into EBP
+        push AX
+        mov AX,[EBP+10] ;sum = first number
+        add AX,[EBP+8] ;sum = sum+second number
+        mov [result],AX
+        pop AX
+        pop EBP
+        ret 4
+```
+
+![ia-32_procedimento_exemplo1](media/ia-32_procedimento_exemplo1.png)
+
+
+para chamar um procedimento
+- todos os argumentos devem ser empilhados
+- EIP será empilhado
+- chamada é feita
+
+para iniciar um procedimento
+- empilhar EBP
+- EBP recebe ESP (inicia pilha do procedimento vazia, EBP = ESP)
+- iniciar variáveis locais
+
+para terminar um procedimento
+- desempilhar todas variáveis locais (descarte)
+- ESP recebe EBP
+- desempilhar e restaurar EBP (restaura pilha anterior)
+
+
+### Retornar valor pela pilha
+
+1. empilha lixo (subtrai ESP sem `push` ou um `push` com valor qualquer)
+2. procedimento escreve valores de retorno naquele endereço
+3. ao retornar, chamador usa os valores
+
+
+### Variáveis locais
+
+variáveis locais são dados alocados no frame da "pilha atual"
+
+curiosidade: variáveis estáticas contém o mesmo valor em todas as chamadas do seu escopo. no fim das contas, são variáveis globais que sempre são empilhadas com o valor salvo ao iniciar uma nova pilha que corresponda ao escopo da variável
+
+![ia-32_procedimento_escopo](media/ia-32_procedimento_escopo.png)
+
+`enter X, Y` e `leave` são usadas para iniciar e remover variáveis locais ao início e fim do procedimento, respectivamente \
+elas definem o frame de um procedimento (o que pode ser feito com as instruções equivalentes abaixo)
+
+`enter X, Y`
+- empilha X endereços
+- permite o acesso a Y escopos anteriores ao procedimento \
+  variáveis de outros frames são acessíveis pelo procedimento (âncoras de variáveis locais  ??) \
+  utilizado apenas por desenvolvedores para debug de sistema \
+  se for 2, o procedimento tem acesso a variáveis locais do frame atual, o do seu chamador e do chamador de seu chamador
+
+`leave`
+- desempilha os X endereços do frame
+
+```asm
+# testando bloco asm pra IA-32
+enter 8, 0
+; cria um FRAME simples de pilha
+; 8 endereços para variáveis locais
+; 0 escopos anteriores, só tem acesso a esse frame
+
+; o mesmo que enter 8, 0
+push  EBP
+mov   EBP, ESP
+sub   ESP, 8
+
+leave
+; apaga o FRAME da pilha
+
+; o mesmo que leave
+add   EBSP, 8
+mov   ESP, EBP
+pop   EBP
+```
+
+> [!note]
+> curiosidade: \
+> o stack frame é compatível com regras típicas de linguagens estruturadas em blocos (aninhamento de procedimentos,) \
+> `enter` aloca armazenamento dinâmico/variáveis automáticas na chamada do procedimento. o primeiro parâmetro é o número de variáveis; o segundo é o nível de aninhamento léxico do procedimento (de 0 a 31) \
+>
+> "The lexical nesting level determines the number of stack frame pointers to copy into the new stack frame from the preceding frame. A stack frame pointer is a doubleword used to access the variables of a procedure."
+> 
+> fonte: Intel® 64 and IA-32 Architectures Software Developer’s Manual - Combined Volumes: 1, 2A, 2B, 2C, 2D, 3A, 3B, 3C, 3D, and 4
+
+exemplo de procedimento de fibonacci até o valor inserido:
+
+```x86asm
+; procfib.asm
+%include "io.mac"
+
+.DATA
+prompt_msg  db "Please input a positive number (>1): ",0
+output_msg1 db "The largest Fibonacci number less than "
+            db "or equal to ",0
+output_msg2 db " is ",0
+
+.CODE
+        .STARTUP
+        PutStr prompt_msg ; request input number
+        GetLInt EDX ; EDX = input number
+        call fibonacci
+        PutStr output_msg1 ; print Fibonacci number
+        PutLInt EDX
+        PutStr output_msg2
+        PutLInt EAX
+        nwln
+done:
+        .EXIT
+
+;-----------------------------------------------------------
+;Procedure fibonacci receives an integer in EDX and computes
+;the largest Fibonacci number that is less than the input
+;number. The Fibonacci number is returned in EAX.
+;-----------------------------------------------------------
+%define FIB_LO dword [EBP-4]
+%define FIB_HI dword [EBP-8]
+fibonacci:
+        enter 8,0 ; space for two local variables
+        push EBX
+        ; FIB_LO maintains the smaller of the last two Fibonacci
+        ; numbers computed; FIB_HI maintains the larger one.
+        mov FIB_LO,1 ; initialize FIB_LO and FIB_HI to
+        mov FIB_HI,1 ; first two Fibonacci numbers
+fib_loop:
+        mov EAX,FIB_HI ; compute next Fibonacci number
+        mov EBX,FIB_LO
+        add EBX,EAX
+        mov FIB_LO,EAX
+        mov FIB_HI,EBX
+        cmp EBX,EDX ; compare with input number in EDX
+        jle fib_loop ; if not greater, find next number
+        ; EAX contains the required Fibonacci number
+        pop EBX
+        leave ; clears local variable space
+        ret
+```
+
+![ia-32_procedimento_fib](media/ia-32_procedimento_fib.png)
+
 <!--
 #TODO: descrever os cabeçalhos de código objeto e módulo carga
 cabeçalho do programa
