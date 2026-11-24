@@ -759,3 +759,58 @@ problema: starvation. é possível que dois filósofos, separados por um terceir
 
 uma tentativa de resolver isso seria os filósofos esperarem em uma fila, mas aí reduzimos a concorrência, pois é possível que alguém no fim da fila pudesse estar comendo logo em sequência, possivelmente sem atrasar ninguém
 
+# Barreiras
+
+garante que todas threads/processos chegaram a um ponto do programa, fazendo os que chegaram primeiro esperem os demais
+
+é inicializada com um valor $n$. quando $n$ threads/processos chegam, a barreira é "vencida"
+
+### Implementação
+
+#### tentativa 1
+
+semáforo com 0 permissões. as threads vão chegando e param num `sem_wait()` quando as $n$ threads chegam, a última dá `sem_post()` no semáforo e cada uma das seguintes dá um `sem_post()` após sua espera
+
+problema: teremos $n$ waits e $n+1$ posts, vai sobrar uma permissão e a barreira fica sempre liberada nos próximos usos
+
+#### tentativa 2
+
+fazemos o mesmo esquema, mas a última a sair da barreira executa `sem_wait()`, pra fechar a barreira novamente \
+temos $n+1$ posts, $n+1$ waits
+
+considere que essa implementação usa contadores "globais" no programa para o controle do fluxo
+
+por fim, podemos fazer os contadores serem únicos para cada barreira, permitindo a criação de várias barreiras. isso seria uma 3ª tentativa
+
+porém, ambas as soluções são suscetíveis a um problema similar ao da primeira:\
+se a barreira for utilizada mais de uma vez, é possível que uma thread chege nela enquanto ela está sendo esvaziada: as threads que venceram a barreira ainda estão a deixando, mas uma **nova thread aproveitou e também atravessou a barreira**
+
+#### roleta dupla
+
+precisamos garantir que
+- $n$ threads são necessárias pra vencer uma barreira
+- enquanto uma barreira estiver vencida, nenhuma nova thread deve atravessá-la
+- após ser vencida e esvaziada, a barreira pode ser utilizada novamente
+
+resolvemos uma com uma roleta dupla:
+- uma de entrada na barreira (trava threads que chegaram com a barreira já vencida)
+- outra de saída (trava as barreiras que devem vencê-la)
+
+2 semáforos: um pra entrar na barreira, outro pra sair. $n$ é o número de threads necessárias pra vencer a barreira e $c$ é a contagem de threads na barreira
+1. se for a $n$-ésima thread ($c = n$), primeiro espera permissão de saída, `sem_wait(saida)`, e libera 1 entrada `sem_post(entrada)` para a próxima thread
+2. quando uma thread chega, espera permissão de entrada com `sem_wait(entrada)`
+3. libera a permissão de entrada `sem_post(entrada)`
+4. se for a última thread a sair ($c = 0$), espera entrada `sem_wait(entrada)` e libera saída `sem_post(saida)`
+5. espera `sem_wait(saida)` e libera `sem_post(saida)` para a próxima
+
+![barreira_roleta_dupla.png](media/barreira_roleta_dupla.png)
+
+exercícios:
+- print ABCD em ordem: [ABCD_barreira.c](exercises/ABCD_barreira.c)
+- multiplicação de matrizes: [matriz_multiplicaco_barreira.c](exercises/matriz_multiplicaco_barreira.c)
+
+> [!note]
+> ainda é necessário tomar cuidado com quais threads acessam a barreira. simplificadamente, cada barreira deve ser acessada apenas pelo conjunto de threads que devem vencê-la. porém, é possível criar um conjunto de $M$ threads e uma barreira de $n = M/2$ threads necessárias, então metade das threads terão um momento de vencer essa barreira e a outra metade deverá vencê-la em outro momento
+>
+> chuto que é possível ter um cenário assim, em que todo o conjunto de threads pode se separar em subconjuntos disjuntos e deve poder alternar de papel ao longo da execução. mas provavelmente é melhor buscar outra implementação, juntamente com barreiras
+
