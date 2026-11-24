@@ -462,49 +462,49 @@ a) explique como é possível ocorrer um deadlock nessa solução
 
 tabela de ações de leitores e escritores durante execução
 
-| t   | L1                 | L2              | E1                |
-| --- | ------------------ | --------------- | ----------------- |
-| 1   | linhas 7-12        |                 |                   |
-|     | leitores = 1       |                 |                   |
-|     | fechado: bd        |                 |                   |
-|-----|--------------------|-----------------|-------------------|
-| 2   | linha 13-14        | linha 7         |                   |
-|     | fechado: mutex     | fechado: turno  |                   |
-|-----|--------------------|-----------------|-------------------|
-| 3   |                    | linha 8         | linhas 37-38      |
-|     |                    | leitores = 2    | BLOQUEADO (turno) |
-|-----|--------------------|-----------------|-------------------|
-| 4   | linha 15           |                 |                   |
-|     | leitores           |                 |                   |
-|-----|--------------------|-----------------|-------------------|
-| 5   | linha 16-18        | linha 9-10      |                   |
-|     | abrir: mutex       | BLOEQUEADO (bd) |                   |
-|-----|--------------------|-----------------|-------------------|
-| 6   | linha 20,7;        |                 |                   |
-|     | BLOEQUEADO (turno) |                 |                   |
+| t     | L1                   | L2                | E1                  |
+| ----- | -------------------- | ----------------- | ------------------- |
+| 1     | linhas 7-12          |                   |                     |
+|       | leitores = 1         |                   |                     |
+|       | fechado: bd          |                   |                     |
+| ----- | -------------------- | ----------------- | ------------------- |
+| 2     | linha 13-14          | linha 7           |                     |
+|       | fechado: mutex       | fechado: turno    |                     |
+| ----- | -------------------- | ----------------- | ------------------- |
+| 3     |                      | linha 8           | linhas 37-38        |
+|       |                      | leitores = 2      | BLOQUEADO (turno)   |
+| ----- | -------------------- | ----------------- | ------------------- |
+| 4     | linha 15             |                   |                     |
+|       | leitores             |                   |                     |
+| ----- | -------------------- | ----------------- | ------------------- |
+| 5     | linha 16-18          | linha 9-10        |                     |
+|       | abrir: mutex         | BLOEQUEADO (bd)   |                     |
+| ----- | -------------------- | ----------------- | ------------------- |
+| 6     | linha 20,7;          |                   |                     |
+|       | BLOEQUEADO (turno)   |                   |                     |
 
 b) explique como é possível um escritor estar editanto o bd durante sua leitura
 
-| t   | L1                | L2            | E1                 |
-| --- | ----------------- | ------------- | ------------------ |
-| 1   | linhas 7-12       |               |                    |
-|     | leitores = 1      |               |                    |
-|     | fechado: bd       |               |                    |
-|-----|-------------------|---------------|--------------------|
-| 2   | linhas 13-14 (lê) |               |                    |
-|     | fechado: mutex    |               |                    |
-|-----|-------------------|---------------|--------------------|
-| 3   |                   | linhas 7-8,12 |                    |
-|     |                   | leitores = 2  |                    |
-|     |                   |               |                    |
-| 4   | linha 15,16-19    |               |                    |
-|     | leitores = 0      |               |                    |
-|     | aberto: bd        |               |                    |
-|-----|-------------------|---------------|--------------------|
-| 5   |                   |               | linha 37-39        |
-|     |                   |               | fechado: turno, bd |
-|-----|-------------------|---------------|--------------------|
-| 6   |                   | linha 13 (lê) | linha 40 (escreve) |
+| t     | L1                  | L2              | E1                   |
+| ----- | ------------------- | --------------- | -------------------- |
+| 1     | linhas 7-12         |                 |                      |
+|       | leitores = 1        |                 |                      |
+|       | fechado: bd         |                 |                      |
+| ----- | ------------------- | --------------- | -------------------- |
+| 2     | linhas 13-14 (lê)   |                 |                      |
+|       | fechado: mutex      |                 |                      |
+| ----- | ------------------- | --------------- | -------------------- |
+| 3     |                     | linhas 7-8,12   |                      |
+|       |                     | leitores = 2    |                      |
+|       |                     |                 |                      |
+| 4     | linha 15,16-19      |                 |                      |
+|       | leitores = 0        |                 |                      |
+|       | aberto: bd          |                 |                      |
+| ----- | ------------------- | --------------- | -------------------- |
+| 5     |                     |                 | linha 37-39          |
+|       |                     |                 | fechado: turno, bd   |
+| ----- | ------------------- | --------------- | -------------------- |
+| 6     |                     | linha 13 (lê)   | linha 40 (escreve)   |
 
 
 # Variáveis condição
@@ -729,9 +729,33 @@ o último a tentar comer troca a ordem que tenta pegar os talheres
 
 problema: também ineficiente. também é possível que tenham dois filósofos comendo ao mesmo tempo, mas tem chance de apenas um filósofo ter 2 talheres e os demais, 1, de forma que só um come por vez
 
-#### soluções
+### possíveis soluções
 
 coordenador centralizado dos talheres/recursos: filósofo come apenas com 2 talheres adjacentes livres \
 problema: o sistema depende da eficiência e disponibilidade do coordenador
 
 escalonamento
+
+#### solução
+
+funções de pegar e devolver talher são controladas por locks. cada filósofo pode ter 3 estados: FAMINTO, PENSANDO e COMENDO. além disso, é introduzida uma função "teste" pra verificar se um filósofo pode comer:
+
+teste:
+- se o filósofo em teste estiver FAMINTO e seus vizinhos não estão comendo, libera o talher (logo ele vai tentar pegar o talher ou já tentou e outro filósofo fez o teste para ele)
+- se o filósofo não estiver FAMINTO ou um dos vizinhos ainda estiver comendo, nada é feito
+
+fluxo geral:
+- se um filósofo não está mais PENSANDO, tenta pegar um talher para comer
+- ao tentar pegar talher, o filósofo (sob um lock comum) troca seu estado para FAMINTO e faz o "teste" para saber se pode comer. daí, fora do lock, tenta pegar o semáforo do talher
+- ao terminar de comer, um filósofo volta a pensar e passa os talheres para seus vizinhos pela função "teste" em seus índices (primeiro um lado, depois o outro)
+
+assim, se um filósofo pega um talher, seus vizinhos FAMINTOS o esperam terminar de comer pra tentar pegar seus talheres. quando termina de comer, dá certa prioridade para seus vizinhos pegarem seus talheres em seguida
+
+implementação: [filosofos.c](./exercises/filosofos.c)
+
+<br>
+
+problema: starvation. é possível que dois filósofos, separados por um terceiro filósofo no meio deles, combinem de só tentar pegar o talher quando o outro termina de comer. o do meio pode nunca comer ;(
+
+uma tentativa de resolver isso seria os filósofos esperarem em uma fila, mas aí reduzimos a concorrência, pois é possível que alguém no fim da fila pudesse estar comendo logo em sequência, possivelmente sem atrasar ninguém
+
