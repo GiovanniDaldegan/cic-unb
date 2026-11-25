@@ -999,8 +999,6 @@ o procedimento deve **endereçar argumentos de acordo com `EBP`**
 exemplo de chamada passando argumentos:
 
 ```s
-# testando bloco markdown s pra IA-32
-
 %include "io.mac"
 
 .DATA
@@ -1086,8 +1084,7 @@ elas definem o frame de um procedimento (o que pode ser feito com as instruçõe
 `leave`
 - desempilha os X endereços do frame
 
-```asm
-# testando bloco asm pra IA-32
+```s
 enter 8, 0
 ; cria um FRAME simples de pilha
 ; 8 endereços para variáveis locais
@@ -1118,7 +1115,7 @@ pop   EBP
 
 exemplo de procedimento de fibonacci até o valor inserido:
 
-```x86asm
+```s
 ; procfib.asm
 %include "io.mac"
 
