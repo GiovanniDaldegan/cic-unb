@@ -1,5 +1,32 @@
 CIC0105 Engenharia de Software
 
+# Engenharia de software
+
+## Conceitos base e vocabulário
+
+
+ciclo de vida e fases
+modelo iterativo incremental
+processos
+gerenciamento
+PMBOK
+
+
+## Crise do software
+
+## Papéis
+
+## Atividades
+
+## Artefatos
+
+
+# Configuração de projeto
+
+versionamento
+
+
+# Processos de Desenvolvimento de Software
 
 ## Processo Unificado de Desenvolvimento Software (USDP ou UP)
 
@@ -122,3 +149,76 @@ seções
 - testagem
 - 
 -->
+
+# Engenharia de Requisitos
+
+## Estruturas de projeto
+
+processos com fontes de requisito consolidadas \
+V&S &harr; SRS (req funcionais e não funcionais) &harr; normas, regimentos, leis
+
+projetos ágeis \
+V&S &harr; Hist. Usuário + Sys-Wide Req (func e não func) &harr; normas, reg, leis
+
+projetos tradicionais, ênfase em planejamento  \
+V&S &harr; Mod. Casos de Uso + SWR &harr; normas, reg., leis \
+\+ modelo de análise de requisitos (prototipação, validação) (opcional)
+
+projetos exutos (clean): foco em produtividade, redução de desperdício
+
+catedral vs bazar
+- catedral: fixo, planejamento forte, 
+- bazar: simplificado, talvez caótico mas eficiente (software aberto)
+
+bazar (software aberto)
+- flexibilização de papéis, atuação, prioridades
+- push model seletivo, membro seleciona trabalho por conta própria
+
+kanban
+- pull model, monitoramento do WIP
+
+## Documento de Visão e Escopo
+
+
+## Casos de uso
+
+no geral, são escritos em linguagem natural. então, exige um padrão de descrição de caso e se prefere evitar frases complexamente estruturadas 
+
+além disso, casos de uso devem ser recorrentemente revisados, corrigidos e refinados (remover ambiguidade, imprecisão e omissões, promover clareza e objetividade)
+
+#### Fase 1
+cada tipo de usuário tem seus papéis e ações desejadas descritos \
+papel: analista
+
+#### Fase 2
+formulação de casos de uso resumidos para cada usuário \
+papel: analista
+
+#### Fase 3
+detalhamento de cada caso de uso (seguind template) \
+papel: especificador de casos de uso
+
+#### Fase 4
+relacionamentos entre casos de uso e agentes \
+papel: analista
+
+caso de uso pode ter pré e pós-condições (provê contexto funcional)
+
+caso de uso abstrato: conecta serviços comuns de outros casos de uso
+
+relacionamento de inclusão - **\<\<include>>**: \
+relacionamento de extensão - **\<\<extends>>**: indicando 
+
+#### Fase 5
+revisão e validação de casos de uso, ligação com outros artefatos (CQ ~ Revisão, correções)\
+papel: analista
+
+### Modelo de casos de uso
+
+nem sempre incluso em projetos
+
+adota um paradigma (OOP por exemplo) para representar e modelar os casos
+
+# Projeto (design)
+
+projetos de sistema podem ter diferentes níves de abstração (escopo e detalhamento/granularidade)
