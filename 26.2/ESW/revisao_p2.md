@@ -1,3 +1,26 @@
+# Tópicos
+
+- Projeto (design) de Software
+  - princípios
+  - interfaces
+  - modelos
+- Arquitetura de Software
+  - padrões de arquitetura
+    - MVC
+    - Cliente-Servidor
+    - Camadas
+    - Dutos e Filtros
+- Qualidade
+  - modelo de qualidade
+  - gerenciamento e controle de qualidade
+- Teste
+- Revisão
+  - Inspeção
+  - Walkthrough
+  - Revisão por dupla e individual
+- Manutenção
+
+
 # Questionário ESW P2
 
 ## Design / Projeto de software
