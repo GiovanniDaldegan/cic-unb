@@ -838,6 +838,114 @@ porém, foi uma nova catástrofe, pois empresas de software, como a Microsoft, n
 no fim das contas, o Itanium continuou como um dos processadores mais rápidos existentes. ele ainda é usado em roteadores, por performance
 
 
+## Sintaxe
+
+NASM antes era proprietário da Intel, então surgiu o AT&T, que compilava o mesmo binário, apenas com sintaxe diferente
+
+<!--
+os americanos amam o "x"
+
+intel ->  AT&T
+10d       0d10
+10h       0x10
+
+christmas vira xstmas
+jogos 4x: Explore, Expand, Exploit, Exterminate
+pq não 4e???
+-->
+
+| Descrição            | Intel Syntax                | AT&T Syntax                      |
+| -------------------- | --------------------------- | -------------------------------- |
+| instrução            | `Instr. dest, src`          | `Instr. src, dest`               |
+| exemplo              | `mov eax, [ecx]`            | `mov (%ecx), %eax`               |
+| registrador          | eax                         | %eax                             |
+| imediato             | 1                           | $1                               |
+| decimal              | 10d / 10                    | 0d10 / 10                        |
+| hexadecimal          | 10h                         | 0x10                             |
+| endereço byte (8b)   | **byte ptr**                | **movb** (operando byte)         |
+| endereço word (16b)  | **word ptr**                | **movw** (operando word)         |
+| endereço dword (32b) | **dword ptr**               | **movl** (operando long)         |
+| endereçamento        | [reg]                       | (reg)                            |
+| endereç. completo    | `[base+index*scale+offset]` | `offset(base,index,scale)`       |
+| exemplo              | `mov eax,[ebx+ecx*4h-20h]`  | `subl -0x20(%ebx,%eax,0x4),%eax` |
+| comentário           | iniciado com ";"            | iniciado com "#"                 |
+
+Trecho em sintaxe Intel
+```s
+mov     eax, 1
+mov     ebx, 0ffh
+int     80h
+mov     al, bl
+mov     ax, bx
+mov     eax, ebx
+mov     eax, dword ptr [ebx]
+```
+
+Trecho em sintaxe AT&T
+```s
+movl    $1, %eax
+movl    $0x0ff, %ebx
+int     $0x80
+movb    %bl, %al
+movw    %bx, %ax
+movl    %ebx, %eax
+movl    (%ebx), %eax
+```
+
+
+### ISA
+
+movimentação de dados:
+
+![ia-32_isa_00](media/ia-32_isa_00_mov_int.png)
+
+
+gerenciamento da pilha de dados:
+
+![ia-32_isa_01_stack](media/ia-32_isa_01_stack.png)
+
+
+operações bit-wise:
+
+![ia-32_isa_02_bit-wise](media/ia-32_isa_02_bit-wise.png)
+
+
+aritmética inteira:
+
+![ia-32_isa_03_add_sub](media/ia-32_isa_03_add_sub.png)
+
+![ia-32_isa_04_mul_div](media/ia-32_isa_04_mul_div.png)
+
+
+saltos e controle:
+
+![ia-32_isa_05_jump](media/ia-32_isa_05_jump.png)
+
+![ia-32_isa_06_loop](media/ia-32_isa_06_loop.png)
+
+
+movimentação de dados em ponto flutuante:
+
+![ia-32_isa_07_mov_fp](media/ia-32_isa_07_mov_fp.png)
+
+
+aritmética de ponto flutuante:
+
+![ia-32_isa_08_fp_aritm](media/ia-32_isa_08_fp_aritm.png)
+
+![ia-32_isa_09_fp_cmp](media/ia-32_isa_09_fp_cmp.png)
+
+
+interrupções do Linux:
+
+![ia-32_isa_10_interrup](media/ia-32_isa_10_interrup.png)
+
+
+chamadas sistema Linux:
+
+![ia-32_isa_11_syscalls](media/ia-32_isa_11_syscalls.png)
+
+
 ## Layout de memória em linux
 
 ![linux_memory_layout.png](media/linux_memory_layout.png)
