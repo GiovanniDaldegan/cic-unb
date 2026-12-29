@@ -967,6 +967,170 @@ argumentos:
 ![ia-32_isa_11_syscalls](media/ia-32_isa_11_syscalls.png)
 
 
+### Controle de fluxo
+
+em assembly, o controle é feito por checagens (`TEST` e `CMP`) e saltos condicionais
+
+carregamos os valores a serem considerados nos registradores e realizamos a operação que produz o resultado para a decisão de controle (operações lógico-aritméticas, frequentemente `CMP` para subtraír valores, mas pode ser uma operação bit-wise)
+
+instruções:
+- `TEST`: and bit-wise de 2 operandos; `op1 & op2`
+
+- `CMP`: sub de 2 operandos, desconsiderando o resultado; `op2 - op1`
+
+- saltos condicionais: utilizam as flags para decidir tomar ou não um salto
+  
+  ![ia-32_jumps_cond_testes](media/ia-32_jumps_cond_testes.png)
+
+- loops: utilizam CX e ECX como contador para um laço, decrementando 1 a cada iteração (não alteram flags)
+
+  ![ia-32_loop_instrucoes](media/ia-32_loop_instrucoes.png)
+
+
+#### Estrutura condicional IF-ELSE
+
+1. são realizadas as operaçãos para avaliação da expressão condicional
+2. é feito o teste para decidir qual decisão tomar
+   1. é feito um salto considerando um dos casos verdadeiro ou falso \
+      após o salto e a computação correspondente, o programa terminou o caso \
+      possivelmente, deve haver mais um salto para que o fluxo inclua apenas o caso considerado
+
+   2. caso o salto não seja tomado, geralmente o outro caso já segue o salto
+      as próximas instruções correspondem ao outro caso \
+      em geral, o "bloco" é terminado com um salto, novamente para incluar apenas o caso considerado
+
+para implementar um **bloco else if**, a exceção da condição terá uma nova comparação como um if; essa estrutura pode ser repetida/encadeada, checando uma nova condição para cada caso
+
+um bloco `switch` é implementado com blocos if + else if encadeados
+
+exemplo de tradução C &rarr; IA-32 de estrutura if-else aninhada:
+
+```c
+/* ... */
+char str[] = "10";
+
+if (str[0] == '0') {
+  if (str[1] == '0')
+    printf("Zero");
+  else
+    printf("Um");
+}
+else /* str[0] == '1' */
+{
+  if (str[1] == '0')
+    printf("Dois");
+  else
+    printf("Tres");
+}
+```
+
+```s
+%include "io.mac"
+.DATA
+msg: db 'Please enter binary number: ',0
+msg0: db 'Zero!',0
+msg1: db 'Um!',0
+msg2: db 'Dois',0
+msg3: db 'Tres',0
+
+.UDATA
+number resb 3                       ; reserva 3B
+
+.CODE
+        .STARTUP
+        PutStr msg
+        GetStr number,3
+        cmp BYTE [number],30h
+        jne doistres                ; [number] != 0 (ou != 0x30 = 30h)
+        cmp BYTE [number+1],30h
+        jne um                      ; [number+1] != 0
+zero:
+        PutStr msg0
+        jmp Fim                     ; finaliza, Zero!
+um:
+        PutStr msg1
+        jmp Fim                     ; finaliza, Um!
+doistres:
+        cmp BYTE [number+1],30h
+        jne tres                    ; [number+1] != 0
+dois:
+        PutStr msg2
+        jmp Fim                     ; finaliza, Dois
+tres:
+        PutStr msg3                 ; finaliza, Tres
+
+Fim:    .EXIT
+```
+
+#### Estrutura de laços
+
+é escrita o código de iteração do laço e, a cada fim de iteração, é testado se o laço deve ser terminado ou repetido
+
+isso pode ser feito com
+1. um contador, uma comparação com `CMP` e um salto
+2. ou uma instrução de loop, que já usa ECX como contador (decrementando a cada iteração) e testa se valor resultante é 0 (ou combinando com comparações com a flag de subtração resultante em zero: ZF = 1, ZF = 0)
+
+a estrutura de um bloco `while` basta checar a condição considerada. ele tem
+1. uma label que marca o início do bloco interno
+2. uma comparação que retorna para o início do bloco caso a condição seja satisfeita
+
+já um bloco `for` precisa de:
+1. atribuição inicial do bloco (inicialização)
+2. uma label que marca o início do bloco interno
+3. uma atribuição ao fim de cada iteração
+4. uma comparação que retorna para o início do bloco
+
+exemplo de laço `for` aninhado:
+
+```c
+main() {
+  int i, j;
+  for (i = 0; i < 4; i++)
+    for (j = 0; j < 2; j++)
+      printf("i: %d j: %d\n" , i, j);
+}
+```
+
+```s
+%include "io.mac"
+
+.DATA
+i db 0                        ; inicialzação
+MAXI equ 4
+MAXJ equ 2
+
+.UDATA
+j resb 1
+
+.CODE
+.STARTUP
+lpi:                          ; bloco interno do for principal
+        mov BYTE [j],0        ; inicialização do for secundário
+
+lpj:                          ; bloco interno do for secundário
+        PutInt [i]
+        PutCh 0x20
+        PutInt [j]
+        PutCh 0xA
+        inc BYTE [j]          ; atribuição do secundário
+        cmp BYTE [j],MAXJ
+        jb lpj                ; checagem do secundário
+
+        inc BYTE [i]          ; atribuição do principal
+        cmp BYTE [i],MAXI
+        jb lpi                ; checagem do principal
+.EXIT
+```
+
+
+#### Comandos break e continue
+
+`break`: salta para o código seguinte da estrutura de laço (e `switch` no C) \
+`continue`: realiza a atribuição da iteração e salta para o início do bloco
+
+<!-- detalhes das instruções de salto -->
+
+
 ## Layout de memória em linux
 
 ![linux_memory_layout.png](media/linux_memory_layout.png)
