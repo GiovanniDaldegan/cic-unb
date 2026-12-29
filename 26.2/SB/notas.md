@@ -870,6 +870,9 @@ pq não 4e???
 | exemplo              | `mov eax,[ebx+ecx*4h-20h]`  | `subl -0x20(%ebx,%eax,0x4),%eax` |
 | comentário           | iniciado com ";"            | iniciado com "#"                 |
 
+> [!note]
+> obs: `scale` pode ser 1 (byte), 2 (word), 4 (dword) ou 8 (qword)
+
 Trecho em sintaxe Intel
 ```s
 mov     eax, 1
@@ -905,7 +908,7 @@ gerenciamento da pilha de dados:
 ![ia-32_isa_01_stack](media/ia-32_isa_01_stack.png)
 
 
-operações bit-wise:
+operações bit-wise e comparação:
 
 ![ia-32_isa_02_bit-wise](media/ia-32_isa_02_bit-wise.png)
 
@@ -918,6 +921,9 @@ aritmética inteira:
 
 
 saltos e controle:
+
+saltos são tomados com base no valor de EAX \
+instruções de loop são saltos condicionais com base em CX
 
 ![ia-32_isa_05_jump](media/ia-32_isa_05_jump.png)
 
@@ -937,11 +943,26 @@ aritmética de ponto flutuante:
 
 
 interrupções do Linux:
+1. salvam o estado atual da CPU (regs) e para a tarefa atual
+2. chamam uma subrotina específica (às vezes consultando um vetor ou hash table)
+3. seguem uma lista de prioridades de interrupção (caso mais de uma ocorra concomitantemente)
+
+tipos de interrupção:
+- hardware interno: evento na execução do programa
+- hardware externo: evento de um controlador de dispositivos externos
+- software: evento produzido por programa por instrução `int`
 
 ![ia-32_isa_10_interrup](media/ia-32_isa_10_interrup.png)
 
 
 chamadas sistema Linux:
+
+interrupção de software para chamar uma subrotina do kernel \
+realizada com `int 80h`
+
+argumentos:
+- EAX: identificador da chamada de sistema
+- EBX, ECX, EDX, ESI, EDI: demais argumentos
 
 ![ia-32_isa_11_syscalls](media/ia-32_isa_11_syscalls.png)
 
