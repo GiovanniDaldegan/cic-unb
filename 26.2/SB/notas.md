@@ -1154,6 +1154,8 @@ Doug Lea introduziu o dlmalloc (Doug Lea's Mallloc), alocador de memória de pro
 
 ## Modelo Computacional IA-32
 
+![ia-32_espaço_de_enderecamento](media/ia-32_espaço_de_enderecamento.png)
+
 ### Registradores
 
 ![ia-32_regs](media/ia-32_regs.png)
@@ -1225,7 +1227,119 @@ Fonte: https://en.wikipedia.org/wiki/Extended_precision#x86_extended-precision_f
 
 #### Registrador STW
 
+Status Word Register: flags de operações de ponto flutuante
+
 ![ia-32_regs_stw](media/ia-32_regs_stw.png)
+
+
+### Formato das instruções
+
+![ia-32_instruction_format](media/ia-32_instruction_format.png)
+
+as instruções têm tamanho variável (com trechos variáveis), entre 1 a 12 bytes \
+apenas o opcode sempre está presente
+
+além do opcode, operandos e demais elemntos da instrução, ela pode incluir prefixos (máximo 4). eles dizem respeito a trechos da instrução: operandos e acesso à memória
+
+#### Prefixos
+
+em geral, são utilizados pra garantir a adaptação do código fonte com a arquitetura do processador. são 4 prefixos e uma instrução pode conter de 0 até 4 deles, cada um tomando 1 B
+
+
+#### Opcode
+
+opcode de 1 a 3 B. também relacionado os 3 últimos bits de R/M (do trecho seguinte "ModR/M")
+
+XX/Y, Y entre 0 e 7 -> opcode 5A/5
+
+
+#### ModR/M
+
+- Mod = **00** \
+  primeiro operando é o número de registrador \
+  segundo operando é endereço de memória salvo em registrador: Memory[R/M]
+
+- Mod = **01** \
+  mesmos operandos de 00, com deslocamento de 8 bits: Memory[displacement + R/M]
+
+- Mod = **10** \
+  mesmo que 01, mas com deslocamento de 32 bits
+
+- Mod = **11** \
+  ambos os operandos são números de registrador
+
+
+#### SIB
+
+ocupa 1 byte
+
+**Scale** (passo) \
+**Index** (núm. do registrador como contador) \
+**Base** (núm. do registrador com endereço base)
+
+endereço: $\text{reg[Base]} + \text{reg[Index]} ∗ 2^\text{scale}$
+
+exemplo: `[EAX + ECX * y]`, com y de 1 a 8 (de byte a qword) \
+1 (B), 2 (w), 4 (dw), 8 (qw)
+
+
+#### Displacement
+
+endereço de deslocamento (1, 2 ou 4 bytes), caso o deslocamento seja fixo / não esteja em registrador
+
+
+#### Imediato
+
+valor numérico de uso genérico dentro na prória instrução (1, 2 ou 4 bytes) \
+a arquitetura Intel é **little-endian**, então 5 em 4 bytes hexadecimais é `05 00 00 00`, não `00 00 00 05` (big-endian)
+
+formatação de de `0x12345678` de acordo com endiannes
+
+![ia-32_endianess](media/ia-32_endianess.png)
+
+
+### Tipos de instução
+
+Operações de Memória
+- Movimentação de Dados
+- Gerenciamento de Pilha
+
+Operações lógico-aritméticas
+- Operações bit-wise
+- Aritmética inteira
+- Aritmética de ponto flutuante
+- Operações de teste (usados no controle de fluxo)
+
+Controle de Fluxo
+- Laços
+- Pulos (incondicionais ou condicionais com testes em flags)
+
+<br>
+
+algumas instruções:
+
+`lea` (Load Effective Address) é como o `&` do C, pega uma "variável" e guarda seu endereço no registrador
+
+`movz` move um dado e sobrescreve o resto por 0 \
+`movsz` move um dado e extende o sinal
+
+`cbw`, converte byte para word, al -> ax \
+`cwd`, converte word pra dword, ax -> dx, ax \
+`cdq`, eax -> edx, eax \
+`cdqe` ax -> eax (exclusivo da arquitetura 64, em q ax tem 32b e eax, 64b)
+
+`mul` e `div` utilizam registradores "superiores em dimensão"
+
+pra evitar **hazards de overflow**, `mul` guarda um resultado com uma multiplicação de 8b usando al, o resultado será de 16b em ax; outra de 16b usando ax, será de 32b em dx e ax, etc.
+
+para dividir por um valor de 8b, divide o ax de 16b pelo valor de 8b; para um valor de 16b, vai dividir o dx e ax pelo valor de 16b; e assim segue. por isso, **é necessário sobrescrever todo o registrador que será dividido** pelo quociente: se o registrador ax tem 0xA204 e divido por 0x02, o resultado não será 0x02 / 0x02, será 0xA204 / 0x02
+
+otimização aritmética \
+a *8 = a << 3 - a
+
+`mul` e `div` apenas são usados quando ambos operandos são variáveis/não constantes. se um deles for constante numérica, o compilador vai converter para operações de shift e soma/subtração
+
+![ia-32_comparacao_div_shift](media/ia-32_comparacao_div_shift.png)
 
 
 ## Procedimentos e funções
